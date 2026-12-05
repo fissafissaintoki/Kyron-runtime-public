@@ -74,7 +74,12 @@ class DjOperatorPublicReleaseTests(unittest.TestCase):
             ROOT / ".github" / "workflows" / "dj-operator-pages.yml"
         ).read_text(encoding="utf-8")
         self.assertIn("actions/configure-pages@v5", workflow)
-        self.assertIn("enablement: true", workflow)
+        self.assertIn("enablement: false", workflow)
+        self.assertNotIn("enablement: true", workflow)
+        self.assertNotIn("continue-on-error", workflow)
+        self.assertIn("failure() && github.event_name != 'pull_request' && steps.pages.outcome == 'failure'", workflow)
+        self.assertIn("Settings > Pages > Build and deployment > Source = GitHub Actions", workflow)
+        self.assertIn("exit 1", workflow)
         self.assertIn("actions/upload-pages-artifact@v4", workflow)
         self.assertIn("actions/deploy-pages@v4", workflow)
         self.assertIn("test -f _site/manifest.json", workflow)
