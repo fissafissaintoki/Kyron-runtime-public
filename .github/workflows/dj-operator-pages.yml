@@ -77,11 +77,27 @@ jobs:
           test -f _site/manifest.json
           test -f _site/service-worker.js
           test -f _site/release-manifest.json
-      - name: Configure and enable GitHub Pages
+      - name: Read existing GitHub Pages configuration
+        id: pages
         if: github.event_name != 'pull_request'
         uses: actions/configure-pages@v5
         with:
-          enablement: true
+          enablement: false
+      - name: Explain missing or inaccessible Pages configuration
+        if: failure() && github.event_name != 'pull_request' && steps.pages.outcome == 'failure'
+        shell: bash
+        run: |
+          echo "::error title=GitHub Pages configuration unavailable::A repository admin must configure Settings > Pages > Build and deployment > Source = GitHub Actions before deployment. If already configured, check Pages availability and repository or organization policy. See docs/DJ_OPERATOR_PAGES.md."
+          {
+            echo "## GitHub Pages deployment blocked"
+            echo "The existing Pages configuration could not be read."
+            echo "One-time prerequisite: a repository admin selects **Settings > Pages > Build and deployment > Source: GitHub Actions**."
+            echo "This workflow does not enable Pages or change repository settings."
+            echo "If that prerequisite is already satisfied, inspect the failed action and Pages access policy."
+            echo "Setup and live deployment remain unverified; this failed run is not a release receipt."
+            echo "See docs/DJ_OPERATOR_PAGES.md."
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit 1
       - name: Upload GitHub Pages artifact
         if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v4
