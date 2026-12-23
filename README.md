@@ -1,6 +1,8 @@
 # KYRON — Governed AI Operator Runtime
 
-KYRON explores bounded, reviewable AI-assisted workflows and release assurance for AI agents and MCP servers. The human remains accountable; systems should make scope, evidence, and limits explicit.
+KYRON ist eine modellunabhängige KI-Steuerungsarchitektur, die mehrere KI-Systeme koordiniert, ihre Ergebnisse überprüft und dem Menschen die Entscheidungshoheit lässt.
+
+KYRON coordinates work across AI models, checks their results and leaves the final decision to a person. This repository demonstrates the read-only part of that architecture. It helps teams review release evidence for AI agents and MCP servers.
 
 ## Start here
 
