@@ -14,6 +14,22 @@ from typing import Any
 
 
 SHA256_RE = re.compile(r"^[a-f0-9]{64}$")
+# Frozen public DJ v0.1 bytes, cross-checked against the historical payload tree.
+# This preserves the existing release's scope; it is not a new owner signature.
+APPROVED_DJ_RELEASE_ID = "KYRON-PUBLIC-DJ-OPERATOR-V0-1"
+APPROVED_DJ_PAYLOAD = {
+    "app.js": "f69872581fcbc7c21937adc2033576ef17a59a3166e27542e1ca2dad46734e99",
+    "engine.js": "1461bc9234f1899c8f1eb62504e3dba76f7ac2ed4a50cc4cc663d998de1042c4",
+    "icon.svg": "2b08ad452eb81f81517169e939e59b6bd6ef90267e9cd8cf5c8c0dc7dbc40e9c",
+    "index.html": "89bb2aa22f6b08ceb411ac1b44a588415d2012089ba93f8437d410279691624b",
+    "manifest.json": "71ad28d06719b55273e21f4555f2dd656bca2ddc6aa48a52a228016d401b1f43",
+    "service-worker.js": "a65f206614759d8ba19d27713deb544becf1a7c3d6777797fb1f5c3e52145d67",
+    "session.js": "b463131e54a741469d148fc95a0b0ab3d6f361b47adcfcc749ecd7fe59dc428d",
+    "styles.css": "4bb6955a3600b53a58a4bad966ae83fe9e33760001c2c4722f3b9b43708d55bf",
+}
+REQUIRED_RELEASE_MANIFESTS = {
+    "dj-operator-v0.1": APPROVED_DJ_RELEASE_ID,
+}
 REQUIRED_REPOSITORY_FILES = {
     ".github/CODEOWNERS",
     ".github/workflows/verify-release.yml",
@@ -157,13 +173,13 @@ def _scan_content(path: str, content: bytes) -> None:
         _require(pattern.search(content) is None, f"sensitive content pattern in {path}")
 
 
-def _walk_files(root: Path) -> dict[str, Path]:
+def _walk_files(root: Path, *, ignore_repo_caches: bool = True) -> dict[str, Path]:
     _require(root.is_dir(), f"directory does not exist: {root}")
     _require(not root.is_symlink(), f"directory must not be a symlink: {root}")
     result: dict[str, Path] = {}
     for path in root.rglob("*"):
         relative = path.relative_to(root)
-        if any(part in {".git", "__pycache__", ".pytest_cache"} for part in relative.parts):
+        if ignore_repo_caches and any(part in {".git", "__pycache__", ".pytest_cache"} for part in relative.parts):
             continue
         _require(not path.is_symlink(), f"symlink is forbidden: {relative.as_posix()}")
         if path.is_file():
@@ -194,6 +210,7 @@ def _tracked_files(root: Path) -> dict[str, Path]:
 
 
 def verify_manifest(manifest_path: Path, artifact_dir: Path) -> list[str]:
+    _require(manifest_path.is_file() and not manifest_path.is_symlink(), "release manifest must be a regular file")
     data = load_json(manifest_path)
     _exact_keys(
         data,
@@ -258,8 +275,12 @@ def verify_manifest(manifest_path: Path, artifact_dir: Path) -> list[str]:
         _require(relative not in indexed, f"duplicate payload path: {relative}")
         indexed[relative] = entry
 
-    actual = _walk_files(artifact_dir)
+    actual = _walk_files(artifact_dir, ignore_repo_caches=False)
     _require(set(actual) == set(indexed), "every payload file must be manifested exactly once")
+    if data["release_id"] == APPROVED_DJ_RELEASE_ID or artifact_dir.parent.name == "dj-operator-v0.1":
+        _require(data["release_id"] == APPROVED_DJ_RELEASE_ID, "DJ release identifier mismatch")
+        _require({name: row["sha256"] for name, row in indexed.items()} == APPROVED_DJ_PAYLOAD,
+                 "DJ payload differs from frozen approved bytes")
     origin_rights = {
         "OWNER_CREATED": "OWNED",
         "LICENSED_THIRD_PARTY": "LICENSED_FOR_PUBLICATION",
@@ -313,9 +334,17 @@ def verify_repository(root: Path) -> list[str]:
         _require(forbidden not in workflow, f"forbidden workflow capability: {forbidden}")
 
     releases = root / "releases"
-    if releases.is_dir():
-        for manifest in releases.glob("*/release-manifest.json"):
-            verify_manifest(manifest, manifest.parent / "payload")
+    _require(releases.is_dir() and not releases.is_symlink(), "release directory missing or unsafe")
+    for name in REQUIRED_RELEASE_MANIFESTS:
+        _require((releases / name / "release-manifest.json").is_file(), f"required release manifest missing: {name}")
+    for release in sorted(releases.iterdir()):
+        _require(release.is_dir() and not release.is_symlink(), f"unexpected release entry: {release.name}")
+        _require(release.name in REQUIRED_RELEASE_MANIFESTS, f"release not on the reviewed release inventory: {release.name}")
+        manifest = release / "release-manifest.json"
+        _require(manifest.is_file() and not manifest.is_symlink(), f"release manifest missing or unsafe: {release.name}")
+        _require(load_json(manifest).get("release_id") == REQUIRED_RELEASE_MANIFESTS[release.name],
+                 f"release identifier does not match inventory: {release.name}")
+        verify_manifest(manifest, release / "payload")
     return sorted(files)
 
 

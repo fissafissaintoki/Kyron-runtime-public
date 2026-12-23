@@ -7,6 +7,8 @@ on:
       - "releases/dj-operator-v0.1/**"
       - "scripts/generate_dj_operator_release.py"
       - "scripts/verify_release.py"
+      - "scripts/verify_live_dj_release.py"
+      - "tests/test_release_boundary_regressions.py"
       - "tests/test_dj_operator_release.py"
       - ".github/workflows/dj-operator-pages.yml"
       - ".github/workflows/verify-release.yml"
@@ -18,6 +20,8 @@ on:
       - "releases/dj-operator-v0.1/**"
       - "scripts/generate_dj_operator_release.py"
       - "scripts/verify_release.py"
+      - "scripts/verify_live_dj_release.py"
+      - "tests/test_release_boundary_regressions.py"
       - "tests/test_dj_operator_release.py"
       - ".github/workflows/dj-operator-pages.yml"
       - ".github/workflows/verify-release.yml"
@@ -27,9 +31,6 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
-  issues: write
 
 concurrency:
   group: kyron-dj-operator-pages
@@ -52,6 +53,9 @@ jobs:
 
   build:
     needs: contract
+    permissions:
+      contents: read
+      pages: read
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -79,12 +83,12 @@ jobs:
           test -f _site/release-manifest.json
       - name: Read existing GitHub Pages configuration
         id: pages
-        if: github.event_name != 'pull_request'
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
         uses: actions/configure-pages@v5
         with:
           enablement: false
       - name: Explain missing or inaccessible Pages configuration
-        if: failure() && github.event_name != 'pull_request' && steps.pages.outcome == 'failure'
+        if: failure() && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && steps.pages.outcome == 'failure'
         shell: bash
         run: |
           echo "::error title=GitHub Pages configuration unavailable::A repository admin must configure Settings > Pages > Build and deployment > Source = GitHub Actions before deployment. If already configured, check Pages availability and repository or organization policy. See docs/DJ_OPERATOR_PAGES.md."
@@ -99,19 +103,29 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
           exit 1
       - name: Upload GitHub Pages artifact
-        if: github.event_name != 'pull_request'
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
         uses: actions/upload-pages-artifact@v4
         with:
           path: _site
 
   deploy:
-    if: github.event_name != 'pull_request'
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     needs: build
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
       - name: Deploy approved KYRON DJ Operator
         id: deployment
         uses: actions/deploy-pages@v4
@@ -123,44 +137,33 @@ jobs:
           PAGE_URL: ${{ steps.deployment.outputs.page_url }}
         run: |
           set -euo pipefail
-          public_url="${PAGE_URL%/}/"
-          for attempt in $(seq 1 30); do
-            app="$(curl -fsSL --connect-timeout 10 --max-time 30 "$public_url" || true)"
-            manifest="$(curl -fsSL --connect-timeout 10 --max-time 30 "${public_url}release-manifest.json" || true)"
-            if grep -q "KYRON DJ Operator" <<<"$app" \
-              && grep -q "KYRON-PUBLIC-DJ-OPERATOR-V0-1" <<<"$manifest"; then
-              echo "PUBLIC_APP_GREEN — $public_url"
-              echo "PUBLIC_MANIFEST_GREEN — ${public_url}release-manifest.json"
-              echo "public_url=$public_url" >> "$GITHUB_OUTPUT"
+          python scripts/generate_dj_operator_release.py
+          for attempt in $(seq 1 12); do
+            if python scripts/verify_live_dj_release.py --public-url "$PAGE_URL" --receipt dj-live-receipt.json --source-commit "$GITHUB_SHA"; then
+              echo "PUBLIC_APP_GREEN — $PAGE_URL"
+              echo "public_url=${PAGE_URL%/}/" >> "$GITHUB_OUTPUT"
               exit 0
             fi
-            echo "Waiting for Pages propagation — attempt $attempt/30"
             sleep 10
           done
-          echo "PRODUCTION DEPLOYMENT RED — live app or manifest did not verify"
+          echo "PRODUCTION DEPLOYMENT RED — live bytes did not verify"
           exit 71
 
-      - name: Publish production deployment receipt
-        uses: actions/github-script@v8
-        env:
-          PUBLIC_URL: ${{ steps.live-proof.outputs.public_url }}
-          DEPLOYED_SHA: ${{ github.sha }}
+      - name: Record verified public byte receipt
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f dj-live-receipt.json
+          {
+            echo '## Public DJ byte-integrity verification'
+            echo 'Verified against the frozen public reference. This is not a production safety acceptance.'
+            echo '```json'
+            cat dj-live-receipt.json
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Retain verified receipt artifact
+        uses: actions/upload-artifact@v4
         with:
-          script: |
-            const body = [
-              "## PRODUCTION_DEPLOYMENT_PASS",
-              "",
-              `- commit: \`${process.env.DEPLOYED_SHA}\``,
-              `- public app: ${process.env.PUBLIC_URL}`,
-              `- release manifest: ${process.env.PUBLIC_URL}release-manifest.json`,
-              "- live application marker: `KYRON DJ Operator`",
-              "- live manifest marker: `KYRON-PUBLIC-DJ-OPERATOR-V0-1`",
-              "- audio policy: local device only",
-              "- verified by: GitHub Pages production workflow",
-            ].join("\n");
-            await github.rest.issues.createComment({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              issue_number: 4,
-              body,
-            });
+          name: dj-live-byte-receipt-${{ github.sha }}
+          path: dj-live-receipt.json
+          if-no-files-found: error

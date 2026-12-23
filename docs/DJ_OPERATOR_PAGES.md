@@ -19,12 +19,14 @@ the repository or organization policy that governs Pages access.
 
 1. Pull requests generate and verify the release manifest, run the regression
    suite, and assemble the site. They do not configure, upload or deploy Pages.
-2. The existing main-branch push or manual workflow path requires the successful
-   contract and build jobs. A configuration failure still fails the build and
-   blocks deployment. The explanatory step does not turn a failed action green.
+2. Push and pull-request runs verify and assemble only. Deployment is restricted
+   to a manually dispatched workflow on main, after the contract and build jobs
+   pass. A configuration failure blocks deployment; no automatic enablement.
 3. Deployment retains the `github-pages` environment and its protection rules.
-4. A production receipt is written only after the deployed application and its
-   public release manifest pass the existing live checks.
+4. A deployment receipt records exact byte-integrity verification of all eight
+   published payload files against the frozen manifest. It is not a security or
+   production acceptance certificate. The workflow retains a JSON artifact and
+   job summary instead of requiring a comment on a hard-coded issue.
 
 After the administrator completes the prerequisite, run the existing reviewed
 workflow for the intended main revision and inspect its actual result. A green

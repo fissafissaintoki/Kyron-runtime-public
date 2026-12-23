@@ -7,6 +7,11 @@ import hashlib
 import json
 from pathlib import Path
 
+if __package__:
+    from .verify_release import APPROVED_DJ_PAYLOAD, _walk_files
+else:
+    from verify_release import APPROVED_DJ_PAYLOAD, _walk_files
+
 
 ROOT = Path(__file__).resolve().parents[1]
 RELEASE_ROOT = ROOT / "releases" / "dj-operator-v0.1"
@@ -34,8 +39,12 @@ def generate_manifest() -> dict[str, object]:
         raise SystemExit(f"DJ RELEASE RED: payload missing: {PAYLOAD_ROOT}")
 
     files: list[dict[str, object]] = []
-    for path in sorted(item for item in PAYLOAD_ROOT.rglob("*") if item.is_file()):
-        relative = path.relative_to(PAYLOAD_ROOT).as_posix()
+    actual = _walk_files(PAYLOAD_ROOT, ignore_repo_caches=False)
+    if set(actual) != set(APPROVED_DJ_PAYLOAD):
+        raise SystemExit("DJ RELEASE RED: payload inventory differs from frozen public release")
+    for relative, path in sorted(actual.items()):
+        if digest(path) != APPROVED_DJ_PAYLOAD[relative]:
+            raise SystemExit("DJ RELEASE RED: payload differs from frozen public release")
         suffix = path.suffix.lower()
         media_type = MEDIA_TYPES.get(suffix)
         if not media_type:

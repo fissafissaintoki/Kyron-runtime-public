@@ -2,6 +2,13 @@
 
 All notable changes to the public KYRON release channel are recorded here.
 
+## 2026-12-23 — System Architect v1.1.1rc1 (candidate)
+
+- Tightens declared input validation and request limits without adding external execution capability.
+- Strengthens the public artifact integrity and deployment evidence workflow.
+- Includes local HTTP contract and release-boundary regression tests.
+- Candidate source only; named release, live version, deployment provenance and acceptance must be verified separately.
+
 ## 2026-08-05 — KYRON DJ Operator v0.1
 
 - approved the first public KYRON application release;
