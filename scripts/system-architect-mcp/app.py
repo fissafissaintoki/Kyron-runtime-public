@@ -1,14 +1,18 @@
 from __future__ import annotations
 
+import ipaddress
 import os
+import re
+from urllib.parse import urlsplit
 from typing import Annotated, Literal
 
 from mcp.server import MCPServer
 from mcp.server.transport_security import TransportSecuritySettings
 from mcp.types import ToolAnnotations
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from starlette.requests import Request
 from starlette.responses import JSONResponse
+from starlette.types import ASGIApp, Receive, Scope, Send
 
 
 SERVER_INSTRUCTIONS = (
@@ -18,6 +22,48 @@ SERVER_INSTRUCTIONS = (
     "external providers, or mutable external state. The human remains owner."
     " Do not provide credentials, secrets, personal data, or customer records."
 )
+
+
+# Per-item bounds matter in addition to the array length; input remains data.
+ShortText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=512)]
+NameText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=160)]
+BodyText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=4000)]
+DomainText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=253)]
+
+
+def _public_host(host: str | None) -> bool:
+    """Check syntax and reject obvious local/reserved literals; no DNS is queried."""
+    if not host or host.endswith("."):
+        return False
+    try:
+        address = ipaddress.ip_address(host)
+        return address.is_global and not (address.is_multicast or address.is_reserved)
+    except ValueError:
+        pass
+    if ":" in host or len(host) > 253 or not host.isascii():
+        return False
+    labels = host.lower().split(".")
+    if len(labels) < 2 or labels[-1] in {"local", "internal", "local" + "host", "invalid", "test", "example", "onion"}:
+        return False
+    return (any(c.isalpha() for c in labels[-1])
+            and all(re.fullmatch(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?", label) for label in labels))
+
+
+def _valid_declared_mcp_url(value: str) -> bool:
+    if any(ord(ch) <= 32 or ord(ch) == 127 for ch in value) or "\\" in value:
+        return False
+    try:
+        url = urlsplit(value)
+        port = url.port  # raises for invalid or out-of-range ports
+        return (url.scheme.lower() == "https" and _public_host(url.hostname)
+                and (port is None or 1 <= port <= 65535)
+                and url.username is None and url.password is None
+                and "?" not in value and "#" not in value
+                and re.fullmatch(r"/(?:[A-Za-z0-9._~-]+/)*mcp/?", url.path) is not None
+                and "//" not in url.path and "/../" not in url.path and "/./" not in url.path
+                and "%" not in url.path)
+    except (ValueError, UnicodeError):
+        return False
 
 
 class _OutputModel(BaseModel):
@@ -99,7 +145,7 @@ def _hosts() -> list[str]:
 
 mcp = MCPServer(
     "KYRON System Architect",
-    version="1.1.0",
+    version="1.1.1rc1",
     instructions=SERVER_INSTRUCTIONS,
 )
 
@@ -111,9 +157,9 @@ mcp = MCPServer(
     structured_output=True,
 )
 def architect_system(
-    process_name: Annotated[str, Field(min_length=1, max_length=160)],
-    objective: Annotated[str, Field(min_length=1, max_length=4000)],
-    constraints: Annotated[list[str], Field(max_length=20)] = [],
+    process_name: NameText,
+    objective: BodyText,
+    constraints: Annotated[list[ShortText], Field(max_length=20)] = [],
     risk_level: Annotated[str, Field(pattern="^(LOW|MEDIUM|HIGH)$")] = "MEDIUM",
 ) -> ArchitectSystemResult:
     gates = ["OWNER_GATE", "EVIDENCE_GATE", "QUALITY_GATE"]
@@ -150,21 +196,22 @@ def architect_system(
     structured_output=True,
 )
 def diagnose_system(
-    process_name: Annotated[str, Field(min_length=1, max_length=160)],
-    observed_state: Annotated[str, Field(min_length=1, max_length=4000)],
-    expected_state: Annotated[str, Field(min_length=1, max_length=4000)],
-    evidence: Annotated[list[str], Field(max_length=30)] = [],
+    process_name: NameText,
+    observed_state: BodyText,
+    expected_state: BodyText,
+    evidence: Annotated[list[ShortText], Field(max_length=30)] = [],
 ) -> DiagnoseSystemResult:
     status = "MATCH" if observed_state.strip() == expected_state.strip() else "GAP"
+    declared_evidence = [item for item in evidence if item.strip()]
     return {
         "process_name": process_name,
         "status": status,
         "observed_state": observed_state,
         "expected_state": expected_state,
-        "evidence_count": len(evidence),
+        "evidence_count": len(declared_evidence),
         "problem_class": "NONE" if status == "MATCH" else "STATE_MISMATCH",
-        "missing_evidence": [] if evidence else ["Independent evidence supporting the observed state"],
-        "safe_next_step": "Verify the mismatch with independent evidence before changing the process.",
+        "missing_evidence": ["Independent confirmation of the user-declared state and evidence"],
+        "safe_next_step": "Verify the declared state and any supplied evidence independently before changing the process.",
     }
 
 
@@ -175,9 +222,9 @@ def diagnose_system(
     structured_output=True,
 )
 def plan_mcp_workflow(
-    goal: Annotated[str, Field(min_length=1, max_length=4000)],
-    available_tools: Annotated[list[str], Field(min_length=1, max_length=20)],
-    write_actions_requested: bool = False,
+    goal: BodyText,
+    available_tools: Annotated[list[ShortText], Field(min_length=1, max_length=20)],
+    write_actions_requested: Annotated[bool, Field(strict=True)] = False,
 ) -> MCPWorkflowPlanResult:
     return {
         "goal": goal,
@@ -206,24 +253,28 @@ def plan_mcp_workflow(
     structured_output=True,
 )
 def build_production_manifest(
-    service_name: Annotated[str, Field(min_length=1, max_length=160)],
+    service_name: NameText,
     public_mcp_url: Annotated[str, Field(min_length=1, max_length=500)],
     auth_mode: Annotated[str, Field(pattern="^(NONE|OAUTH)$")] = "NONE",
-    external_domains: Annotated[list[str], Field(max_length=20)] = [],
+    external_domains: Annotated[list[DomainText], Field(max_length=20)] = [],
 ) -> ProductionManifestResult:
     blockers = []
-    if not public_mcp_url.startswith("https://"):
-        blockers.append("Public MCP URL must use HTTPS.")
+    valid_url = _valid_declared_mcp_url(public_mcp_url)
+    if not valid_url:
+        blockers.append("Declare a syntactically valid public HTTPS MCP URL without credentials, query, or fragment.")
+    valid_domains = [domain for domain in external_domains if _public_host(domain)]
+    if len(valid_domains) != len(external_domains):
+        blockers.append("External domains must be valid public host declarations.")
     if external_domains and auth_mode != "OAUTH":
         blockers.append("External app connections require user-scoped OAuth.")
     return {
         "service_name": service_name,
-        "public_mcp_url": public_mcp_url,
+        "public_mcp_url": public_mcp_url if valid_url else "[invalid declaration omitted]",
         "auth_mode": auth_mode,
-        "external_domains": external_domains,
+        "external_domains": valid_domains,
         "checks": [
-            "TLS endpoint declared",
-            "Streamable HTTP MCP path declared",
+            "Public HTTPS endpoint syntax checked; no DNS, TLS or reachability verified",
+            "Streamable HTTP MCP path syntax checked",
             "No shared publisher credentials",
             "Secret redaction required",
             "External initialize/tools-list verification required",
@@ -244,7 +295,7 @@ def verify_evidence_receipt(
     artifact_sha256: Annotated[str, Field(min_length=64, max_length=64)],
     quality_gate_status: Annotated[str, Field(pattern="^(GREEN|RED)$")],
     endpoint_status: Annotated[str, Field(pattern="^(REACHABLE|UNREACHABLE)$")],
-    owner_approval: bool,
+    owner_approval: Annotated[bool, Field(strict=True)],
 ) -> EvidenceReceiptResult:
     blockers = []
     if len(artifact_sha256) != 64 or any(ch not in "0123456789abcdefABCDEF" for ch in artifact_sha256):
@@ -276,6 +327,56 @@ async def health(_: Request) -> JSONResponse:
     )
 
 
+MAX_MCP_REQUEST_BYTES = 128 * 1024
+
+
+class BoundedMCPRequest:
+    """Reject oversized request bodies before JSON parsing; preserve SSE responses."""
+
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http" or scope.get("method") != "POST" or scope.get("path") != "/mcp":
+            await self.app(scope, receive, send)
+            return
+        declared = [value for name, value in scope.get("headers", []) if name.lower() == b"content-length"]
+        if len(declared) > 1 or (declared and (not declared[0].isdigit() or len(declared[0]) > 12)):
+            await JSONResponse({"error": "Invalid request length"}, 400)(scope, receive, send)
+            return
+        if declared and int(declared[0]) > MAX_MCP_REQUEST_BYTES:
+            await JSONResponse({"error": "Request too large"}, 413)(scope, receive, send)
+            return
+        body = bytearray()
+        while True:
+            message = await receive()
+            if message["type"] == "http.disconnect":
+                return
+            if message["type"] != "http.request":
+                await JSONResponse({"error": "Invalid request"}, 400)(scope, receive, send)
+                return
+            chunk = message.get("body", b"")
+            if len(body) + len(chunk) > MAX_MCP_REQUEST_BYTES:
+                await JSONResponse({"error": "Request too large"}, 413)(scope, receive, send)
+                return
+            body.extend(chunk)
+            if not message.get("more_body", False):
+                break
+        if declared and len(body) != int(declared[0]):
+            await JSONResponse({"error": "Invalid request length"}, 400)(scope, receive, send)
+            return
+        emitted = False
+
+        async def replay():
+            nonlocal emitted
+            if not emitted:
+                emitted = True
+                return {"type": "http.request", "body": bytes(body), "more_body": False}
+            return await receive()
+
+        await self.app(scope, replay, send)
+
+
 app = mcp.streamable_http_app(
     stateless_http=True,
     transport_security=TransportSecuritySettings(
@@ -283,3 +384,5 @@ app = mcp.streamable_http_app(
         allowed_origins=[],
     ),
 )
+
+app.add_middleware(BoundedMCPRequest)

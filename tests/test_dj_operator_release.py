@@ -77,21 +77,26 @@ class DjOperatorPublicReleaseTests(unittest.TestCase):
         self.assertIn("enablement: false", workflow)
         self.assertNotIn("enablement: true", workflow)
         self.assertNotIn("continue-on-error", workflow)
-        self.assertIn("failure() && github.event_name != 'pull_request' && steps.pages.outcome == 'failure'", workflow)
+        self.assertIn("failure() && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && steps.pages.outcome == 'failure'", workflow)
         self.assertIn("Settings > Pages > Build and deployment > Source = GitHub Actions", workflow)
         self.assertIn("exit 1", workflow)
         self.assertIn("actions/upload-pages-artifact@v4", workflow)
         self.assertIn("actions/deploy-pages@v4", workflow)
         self.assertIn("test -f _site/manifest.json", workflow)
-        self.assertIn("issues: write", workflow)
+        self.assertNotIn("issues: write", workflow)
         self.assertIn("Verify live application and public release manifest", workflow)
         self.assertIn("KYRON DJ Operator", workflow)
-        self.assertIn("KYRON-PUBLIC-DJ-OPERATOR-V0-1", workflow)
-        self.assertIn("issue_number: 4", workflow)
-        self.assertIn("PRODUCTION_DEPLOYMENT_PASS", workflow)
-        self.assertIn("actions/github-script@v8", workflow)
+        self.assertIn("dj-live-receipt.json", workflow)
+        self.assertIn("verify_live_dj_release.py --public-url", workflow)
+        self.assertIn("Public DJ byte-integrity verification", workflow)
+        global_permissions = workflow.split("permissions:", 1)[1].split("concurrency:", 1)[0]
+        self.assertNotIn("pages: write", global_permissions)
+        self.assertNotIn("issues: write", global_permissions)
+        self.assertNotIn("issue_number: 4", workflow)
+        self.assertIn("GITHUB_STEP_SUMMARY", workflow)
+        self.assertIn("actions/upload-artifact@v4", workflow)
         self.assertGreaterEqual(
-            workflow.count("if: github.event_name != 'pull_request'"),
+            workflow.count("if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'"),
             3,
         )
         self.assertNotIn("secrets.", workflow)

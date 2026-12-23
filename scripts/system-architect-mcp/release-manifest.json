@@ -1,5 +1,5 @@
 {
-  "release_id": "KYRON-SYSTEM-ARCHITECT-MCP-v1.1.0",
+  "release_id": "KYRON-SYSTEM-ARCHITECT-MCP-v1.1.1rc1",
   "status": "SOURCE_CANDIDATE_PENDING_DEPLOYMENT",
   "service": "KYRON System Architect",
   "scope": "minimized public MCP runtime only",
@@ -10,15 +10,17 @@
     "external_write_capability": false
   },
   "files": {
-    "app.py": "6ca9e223789ea7446879e0b24b9806ddeea6f4cc0a8576af2b1f6bfd80f7038d",
-    "pyproject.toml": "78499b143187bb91c1888e80e7dd0e3412eb177c437eaa867400bff7557433f2",
-    "README.md": "7cee93396e4c1143f3a7ad9296de9aa9bab120c14036d82f755068a1933a70f2"
+    "app.py": "d62e22f41d597298f0d251c9be5abe1ea64c67f26776c1129eeabbf7f43509aa",
+    "pyproject.toml": "4e4c7cb236a6a85b8090c1f9fa4c699ba6b6ec11fc32224d5ada052c3c2518ab",
+    "README.md": "7cee93396e4c1143f3a7ad9296de9aa9bab120c14036d82f755068a1933a70f2",
+    "vercel.json": "e24082c30db34b3d3319d1a01d0e4c55aff0705954e80c7d6a9e8a5af09b3efe",
+    "test_public_mcp_contract.py": "414684b11345a2e73e9db389b0294ccce821b2ae1006e9242349b14ff7c3cb33"
   },
   "owner_approval": {
     "status": "APPROVED",
     "approved_by": "Operator Fischer",
-    "approved_at": "2026-08-15",
-    "scope": "PRIVATE KYRON CORE -> minimized Runtime-Export -> Manifest + Hashes -> separate Deployment-Source -> Vercel -> /health -> /mcp"
+    "approved_at": "2026-12-23",
+    "scope": "Public Runtime v1.1.1rc1 technical candidate only; private Core excluded; deployment and production acceptance require distinct verification."
   },
   "deployment_gate": {
     "https_required": true,
@@ -27,5 +29,7 @@
     "external_initialize_required": true,
     "tools_list_required": true,
     "structured_output_required": true
-  }
+  },
+  "source_base_commit": "7b0defcc0184533b7a08210c790e324bac5dc3ad",
+  "release_boundary": "Owner authorization recorded for the specific candidate, not an independent production attestation."
 }
