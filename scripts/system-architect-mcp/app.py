@@ -135,12 +135,13 @@ def _annotations() -> ToolAnnotations:
 
 
 def _hosts() -> list[str]:
-    hosts = ["testserver"]
-    for key in ("VERCEL_URL", "VERCEL_PROJECT_PRODUCTION_URL"):
-        value = os.getenv(key, "").strip()
-        if value:
+    hosts = []
+    for key in ("VERCEL_URL", "VERCEL_BRANCH_URL", "VERCEL_PROJECT_PRODUCTION_URL"):
+        value = os.getenv(key, "").strip().lower()
+        # Platform-supplied exact hosts only; never infer trust from request headers.
+        if _public_host(value):
             hosts.append(value)
-    return sorted(set(hosts))
+    return sorted(set(hosts)) if hosts else ["testserver"]
 
 
 mcp = MCPServer(

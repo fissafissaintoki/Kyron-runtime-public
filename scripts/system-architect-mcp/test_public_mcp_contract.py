@@ -3,8 +3,9 @@ from __future__ import annotations
 
 import json
 import unittest
+from unittest.mock import patch
 from starlette.testclient import TestClient
-from app import MAX_MCP_REQUEST_BYTES, app, mcp
+from app import MAX_MCP_REQUEST_BYTES, app, mcp, _hosts
 
 HEADERS = {'accept': 'application/json, text/event-stream', 'content-type': 'application/json'}
 EXAMPLE_URL = 'https://service.example.org/mcp'
@@ -114,6 +115,14 @@ class PublicMCPContract(unittest.TestCase):
     def test_streamed_oversize_without_content_length(self):
         response=self.client.post('/mcp',content=(b'x'*65536 for _ in range(3)),headers=HEADERS)
         self.assertEqual(response.status_code,413)
+
+    def test_platform_generated_branch_alias_is_exactly_allowlisted(self):
+        env = {"VERCEL_URL": "release-abc.vercel.app", "VERCEL_BRANCH_URL": "release-git-review.vercel.app", "VERCEL_PROJECT_PRODUCTION_URL": "release.vercel.app"}
+        with patch.dict("os.environ", env, clear=True):
+            self.assertEqual(_hosts(), sorted(env.values()))
+            self.assertNotIn("testserver", _hosts())
+        with patch.dict("os.environ", {"VERCEL_BRANCH_URL": "*.vercel.app", "VERCEL_URL": "https://bad.vercel.app"}, clear=True):
+            self.assertEqual(_hosts(), ["testserver"])
 
     def test_invalid_host_rejected(self):
         r=self.client.post('/mcp',json={'jsonrpc':'2.0','id':2,'method':'tools/list','params':{}},headers={**HEADERS,'host':'wrong.invalid'})
