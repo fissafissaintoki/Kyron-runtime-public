@@ -6,6 +6,7 @@ KYRON coordinates work across AI models, checks their results and leaves the fin
 
 ## Start here
 
+- **[English case studies and reproducible benchmark](docs/RELEASE_CASES.md)** · See why a green build can still require a human decision. Includes all 16 synthetic cases and the raw results.
 - **Assurance offer:** [KYRON Agent Assurance](https://kyron-agent-assurance.faekalius345328.chatgpt.site)
 - **Read-only runtime:** [MCP endpoint](https://kyron-runtime-public.vercel.app/mcp) · [health check](https://kyron-runtime-public.vercel.app/health)
 - **Commercial pilot outline:** [docs/COMMERCIAL_PILOT.md](docs/COMMERCIAL_PILOT.md)

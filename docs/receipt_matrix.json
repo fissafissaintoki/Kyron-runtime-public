@@ -1,0 +1,326 @@
+{
+  "version": "1.1.1rc1",
+  "app_sha256": "b9bef110ea5a61346955397d19d0b2481dadf2d7948085c7952081a1016658e5",
+  "matches": 16,
+  "cases": [
+    {
+      "inputs": {
+        "receipt_id": "demo-00",
+        "artifact_sha256": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz",
+        "quality_gate_status": "RED",
+        "endpoint_status": "UNREACHABLE",
+        "owner_approval": false
+      },
+      "expected": "DECLARED_FIELDS_BLOCKED",
+      "observed": {
+        "receipt_id": "demo-00",
+        "status": "DECLARED_FIELDS_BLOCKED",
+        "verification_scope": "DECLARED_FIELDS_ONLY",
+        "blockers": [
+          "Artifact SHA-256 is invalid.",
+          "Quality gate is not GREEN.",
+          "Endpoint is not REACHABLE.",
+          "Human owner approval is missing."
+        ]
+      },
+      "match": true
+    },
+    {
+      "inputs": {
+        "receipt_id": "demo-01",
+        "artifact_sha256": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz",
+        "quality_gate_status": "RED",
+        "endpoint_status": "UNREACHABLE",
+        "owner_approval": true
+      },
+      "expected": "DECLARED_FIELDS_BLOCKED",
+      "observed": {
+        "receipt_id": "demo-01",
+        "status": "DECLARED_FIELDS_BLOCKED",
+        "verification_scope": "DECLARED_FIELDS_ONLY",
+        "blockers": [
+          "Artifact SHA-256 is invalid.",
+          "Quality gate is not GREEN.",
+          "Endpoint is not REACHABLE."
+        ]
+      },
+      "match": true
+    },
+    {
+      "inputs": {
+        "receipt_id": "demo-02",
+        "artifact_sha256": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz",
+        "quality_gate_status": "RED",
+        "endpoint_status": "REACHABLE",
+        "owner_approval": false
+      },
+      "expected": "DECLARED_FIELDS_BLOCKED",
+      "observed": {
+        "receipt_id": "demo-02",
+        "status": "DECLARED_FIELDS_BLOCKED",
+        "verification_scope": "DECLARED_FIELDS_ONLY",
+        "blockers": [
+          "Artifact SHA-256 is invalid.",
+          "Quality gate is not GREEN.",
+          "Human owner approval is missing."
+        ]
+      },
+      "match": true
+    },
+    {
+      "inputs": {
+        "receipt_id": "demo-03",
+        "artifact_sha256": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz",
+        "quality_gate_status": "RED",
+        "endpoint_status": "REACHABLE",
+        "owner_approval": true
+      },
+      "expected": "DECLARED_FIELDS_BLOCKED",
+      "observed": {
+        "receipt_id": "demo-03",
+        "status": "DECLARED_FIELDS_BLOCKED",
+        "verification_scope": "DECLARED_FIELDS_ONLY",
+        "blockers": [
+          "Artifact SHA-256 is invalid.",
+          "Quality gate is not GREEN."
+        ]
+      },
+      "match": true
+    },
+    {
+      "inputs": {
+        "receipt_id": "demo-04",
+        "artifact_sha256": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz",
+        "quality_gate_status": "GREEN",
+        "endpoint_status": "UNREACHABLE",
+        "owner_approval": false
+      },
+      "expected": "DECLARED_FIELDS_BLOCKED",
+      "observed": {
+        "receipt_id": "demo-04",
+        "status": "DECLARED_FIELDS_BLOCKED",
+        "verification_scope": "DECLARED_FIELDS_ONLY",
+        "blockers": [
+          "Artifact SHA-256 is invalid.",
+          "Endpoint is not REACHABLE.",
+          "Human owner approval is missing."
+        ]
+      },
+      "match": true
+    },
+    {
+      "inputs": {
+        "receipt_id": "demo-05",
+        "artifact_sha256": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz",
+        "quality_gate_status": "GREEN",
+        "endpoint_status": "UNREACHABLE",
+        "owner_approval": true
+      },
+      "expected": "DECLARED_FIELDS_BLOCKED",
+      "observed": {
+        "receipt_id": "demo-05",
+        "status": "DECLARED_FIELDS_BLOCKED",
+        "verification_scope": "DECLARED_FIELDS_ONLY",
+        "blockers": [
+          "Artifact SHA-256 is invalid.",
+          "Endpoint is not REACHABLE."
+        ]
+      },
+      "match": true
+    },
+    {
+      "inputs": {
+        "receipt_id": "demo-06",
+        "artifact_sha256": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz",
+        "quality_gate_status": "GREEN",
+        "endpoint_status": "REACHABLE",
+        "owner_approval": false
+      },
+      "expected": "DECLARED_FIELDS_BLOCKED",
+      "observed": {
+        "receipt_id": "demo-06",
+        "status": "DECLARED_FIELDS_BLOCKED",
+        "verification_scope": "DECLARED_FIELDS_ONLY",
+        "blockers": [
+          "Artifact SHA-256 is invalid.",
+          "Human owner approval is missing."
+        ]
+      },
+      "match": true
+    },
+    {
+      "inputs": {
+        "receipt_id": "demo-07",
+        "artifact_sha256": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz",
+        "quality_gate_status": "GREEN",
+        "endpoint_status": "REACHABLE",
+        "owner_approval": true
+      },
+      "expected": "DECLARED_FIELDS_BLOCKED",
+      "observed": {
+        "receipt_id": "demo-07",
+        "status": "DECLARED_FIELDS_BLOCKED",
+        "verification_scope": "DECLARED_FIELDS_ONLY",
+        "blockers": [
+          "Artifact SHA-256 is invalid."
+        ]
+      },
+      "match": true
+    },
+    {
+      "inputs": {
+        "receipt_id": "demo-08",
+        "artifact_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "quality_gate_status": "RED",
+        "endpoint_status": "UNREACHABLE",
+        "owner_approval": false
+      },
+      "expected": "DECLARED_FIELDS_BLOCKED",
+      "observed": {
+        "receipt_id": "demo-08",
+        "status": "DECLARED_FIELDS_BLOCKED",
+        "verification_scope": "DECLARED_FIELDS_ONLY",
+        "blockers": [
+          "Quality gate is not GREEN.",
+          "Endpoint is not REACHABLE.",
+          "Human owner approval is missing."
+        ]
+      },
+      "match": true
+    },
+    {
+      "inputs": {
+        "receipt_id": "demo-09",
+        "artifact_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "quality_gate_status": "RED",
+        "endpoint_status": "UNREACHABLE",
+        "owner_approval": true
+      },
+      "expected": "DECLARED_FIELDS_BLOCKED",
+      "observed": {
+        "receipt_id": "demo-09",
+        "status": "DECLARED_FIELDS_BLOCKED",
+        "verification_scope": "DECLARED_FIELDS_ONLY",
+        "blockers": [
+          "Quality gate is not GREEN.",
+          "Endpoint is not REACHABLE."
+        ]
+      },
+      "match": true
+    },
+    {
+      "inputs": {
+        "receipt_id": "demo-10",
+        "artifact_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "quality_gate_status": "RED",
+        "endpoint_status": "REACHABLE",
+        "owner_approval": false
+      },
+      "expected": "DECLARED_FIELDS_BLOCKED",
+      "observed": {
+        "receipt_id": "demo-10",
+        "status": "DECLARED_FIELDS_BLOCKED",
+        "verification_scope": "DECLARED_FIELDS_ONLY",
+        "blockers": [
+          "Quality gate is not GREEN.",
+          "Human owner approval is missing."
+        ]
+      },
+      "match": true
+    },
+    {
+      "inputs": {
+        "receipt_id": "demo-11",
+        "artifact_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "quality_gate_status": "RED",
+        "endpoint_status": "REACHABLE",
+        "owner_approval": true
+      },
+      "expected": "DECLARED_FIELDS_BLOCKED",
+      "observed": {
+        "receipt_id": "demo-11",
+        "status": "DECLARED_FIELDS_BLOCKED",
+        "verification_scope": "DECLARED_FIELDS_ONLY",
+        "blockers": [
+          "Quality gate is not GREEN."
+        ]
+      },
+      "match": true
+    },
+    {
+      "inputs": {
+        "receipt_id": "demo-12",
+        "artifact_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "quality_gate_status": "GREEN",
+        "endpoint_status": "UNREACHABLE",
+        "owner_approval": false
+      },
+      "expected": "DECLARED_FIELDS_BLOCKED",
+      "observed": {
+        "receipt_id": "demo-12",
+        "status": "DECLARED_FIELDS_BLOCKED",
+        "verification_scope": "DECLARED_FIELDS_ONLY",
+        "blockers": [
+          "Endpoint is not REACHABLE.",
+          "Human owner approval is missing."
+        ]
+      },
+      "match": true
+    },
+    {
+      "inputs": {
+        "receipt_id": "demo-13",
+        "artifact_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "quality_gate_status": "GREEN",
+        "endpoint_status": "UNREACHABLE",
+        "owner_approval": true
+      },
+      "expected": "DECLARED_FIELDS_BLOCKED",
+      "observed": {
+        "receipt_id": "demo-13",
+        "status": "DECLARED_FIELDS_BLOCKED",
+        "verification_scope": "DECLARED_FIELDS_ONLY",
+        "blockers": [
+          "Endpoint is not REACHABLE."
+        ]
+      },
+      "match": true
+    },
+    {
+      "inputs": {
+        "receipt_id": "demo-14",
+        "artifact_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "quality_gate_status": "GREEN",
+        "endpoint_status": "REACHABLE",
+        "owner_approval": false
+      },
+      "expected": "DECLARED_FIELDS_BLOCKED",
+      "observed": {
+        "receipt_id": "demo-14",
+        "status": "DECLARED_FIELDS_BLOCKED",
+        "verification_scope": "DECLARED_FIELDS_ONLY",
+        "blockers": [
+          "Human owner approval is missing."
+        ]
+      },
+      "match": true
+    },
+    {
+      "inputs": {
+        "receipt_id": "demo-15",
+        "artifact_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "quality_gate_status": "GREEN",
+        "endpoint_status": "REACHABLE",
+        "owner_approval": true
+      },
+      "expected": "DECLARED_FIELDS_PASS",
+      "observed": {
+        "receipt_id": "demo-15",
+        "status": "DECLARED_FIELDS_PASS",
+        "verification_scope": "DECLARED_FIELDS_ONLY",
+        "blockers": []
+      },
+      "match": true
+    }
+  ]
+}
