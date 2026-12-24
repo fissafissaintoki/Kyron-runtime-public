@@ -41,10 +41,10 @@ Tested with Python 3.12.16 and MCP 2.0.0. Use a clean checkout containing this g
 python3.12 -m venv .venv
 .venv/bin/python -m pip install './scripts/system-architect-mcp[test]'
 output=$(mktemp)
-.venv/bin/python docs/receipt_matrix.py > "$output"
+.venv/bin/python tests/receipt_matrix.py > "$output"
 cmp docs/receipt_matrix.json "$output"
 ```
 
-[Benchmark script](receipt_matrix.py) · [Raw JSON](receipt_matrix.json) · [Trust model](TRUST_MODEL.md)
+[Benchmark script](../tests/receipt_matrix.py) · [Raw JSON](receipt_matrix.json) · [Trust model](TRUST_MODEL.md)
 
 Recorded JSON SHA-256 `41370fa17bc27b048e758a049c84f939e3d36e269536d93466784354b90ae75a`.
